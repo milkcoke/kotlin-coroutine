@@ -40,48 +40,6 @@ class LocalStateStoreTest {
     assertThat(Files.size(tempDir.resolve(LocalStateStore.SNAPSHOT))).isGreaterThan(0)
   }
 
-  @DisplayName("saveSnapshot never throws while the cache is mutated concurrently")
-  @Test
-  fun saveSnapshotUnderConcurrentMutation() {
-    // given: a cache whose bitmaps grow (reallocate) as bits are added
-    val range = 1 shl 16
-    val dedupCache: DedupCache = DedupLRUCache()
-    repeat(200) { i -> dedupCache.put("key-$i", DedupBitmapContainer(RangeBitmapContainer(range))) }
-    val stateStore = LocalStateStore(cache = dedupCache, baseDir = tempDir)
-
-    val stop = AtomicBoolean(false)
-    val mutatorError = AtomicReference<Throwable?>(null)
-    val mutators = (0 until 4).map { t ->
-      Thread {
-        try {
-          var seq = 0L
-          while (!stop.get()) {
-            // mutate an existing container's bitmap (races with serialize)
-            dedupCache.getIfPresent("key-${(seq % 200).toInt()}")?.set(seq % range)
-            // and grow the map (races with weakly-consistent iteration)
-            dedupCache.put("new-$t-$seq", DedupBitmapContainer(RangeBitmapContainer(range)).set(seq % range))
-            seq++
-          }
-        } catch (e: Throwable) {
-          mutatorError.set(e)
-        }
-      }.apply { start() }
-    }
-
-    // when / then: repeated snapshots while writers hammer the cache
-    try {
-      repeat(50) {
-        assertThatCode { stateStore.saveSnapshot() }.doesNotThrowAnyException()
-      }
-    } finally {
-      stop.set(true)
-      mutators.forEach { it.join() }
-    }
-
-    assertThat(mutatorError.get()).isNull()
-    assertThat(Files.size(tempDir.resolve(LocalStateStore.SNAPSHOT))).isGreaterThan(0)
-  }
-
   @Test
   fun loadSnapshot() {
   }

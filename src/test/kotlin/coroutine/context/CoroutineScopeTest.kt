@@ -16,6 +16,7 @@ import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.DisplayName
 import org.junit.jupiter.api.Test
 import kotlin.coroutines.CoroutineContext
+import kotlin.time.Duration.Companion.milliseconds
 
 class CoroutineScopeTest {
   class CustomCoroutineScope: CoroutineScope {
@@ -38,13 +39,13 @@ class CoroutineScopeTest {
   fun coroutineScopeCreationTest() = runBlocking {
     val scope = CoroutineScope(Dispatchers.IO)
     scope.launch {
-      delay(100L)
+      delay(100L.milliseconds)
       println("${Thread.currentThread().name} 실행 완료")
     }
-    delay(500L)
+    delay(500L.milliseconds)
   }
 
-  @OptIn(ExperimentalCoroutinesApi::class)
+  @OptIn(ExperimentalCoroutinesApi::class, ExperimentalStdlibApi::class)
   @DisplayName("CoroutineScope CoroutineBuilder Test")
   @Test
   fun coroutineBuilderInheritanceTest() {

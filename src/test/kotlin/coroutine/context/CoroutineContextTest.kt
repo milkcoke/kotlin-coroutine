@@ -35,6 +35,7 @@ class CoroutineContextTest {
   }
 
 
+  @OptIn(ExperimentalStdlibApi::class)
   @DisplayName("Merge coroutine contexts")
   @Test
   fun mergeCoroutineContext() {
@@ -79,6 +80,7 @@ class CoroutineContextTest {
     assertThat(coroutineName.key).isSameAs(CoroutineName.Key)
   }
 
+  @OptIn(ExperimentalStdlibApi::class)
   @DisplayName("Remove element by minusKey")
   @Test
   fun minusKeyTest() {
